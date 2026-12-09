@@ -1,21 +1,15 @@
 # actions-msvc-dev-cmd
 
-## Org standards
+Forgejo at `git.darkavianlabs.com/shark5060/actions-msvc-dev-cmd` is the repo. GitHub `iShark5060/actions-msvc-dev-cmd` is the push mirror. Checks stay in `.forgejo/workflows`. Consumers install the action from GitHub at `@v1`. The release workflow is `.github/workflows/release.yml`. This repo has no Forgejo release.
 
-CI/README/validate conventions live in AppBase `docs/org-standards/` with personal-repo overrides (`personal-repos.md`). GitHub-hosted runners, not Blacksmith. Action-publish track: `release` event → build-and-tag. Quality gate: `pnpm run validate`.
+GitHub Actions has no `node26` runtime for JavaScript actions. `runs.using` and the esbuild target stay `node24`. Node 26 is the toolchain.
 
-## Overview
+The runner loads the action with `require`, so the published entry stays `dist/index.cjs`. Source stays ESM.
 
-Configures the MSVC Developer Command Prompt on Windows runners (exports vcvars environment). Maintained fork of ilammy/msvc-dev-cmd. No-op on Linux/macOS. Inputs and usage: `README.md` / `action.yml`.
+The `dist/index.cjs` committed on `main` is stale. CI and the release workflow each build their own copy. A pull request leaves that file alone.
 
-## Bundle and CI
+`cls` in the vcvars command prints the form feed `setupMSVCDevCmd` splits on. Keep that command.
 
-Source is ESM (`"type": "module"`); the published Action entry must stay **CJS** (`dist/index.cjs`). Do not switch the bundle to ESM. `dist/index.cjs` is only on release tags; consumers use `@v1`, not `@main`. CI builds/verifies the bundle and uploads it; integration jobs **download that artifact** before `uses: ./`. Do not require committing `dist/` on ordinary PRs.
+Newer majors of `actions/upload-artifact` and `actions/download-artifact` failed on Forgejo. Leave the v3 pins in `ci.yml`. `scripts/dependency-update.mjs` writes them back after a dependency update.
 
-Prefer narrow fixes. Keep the vcvarsall-based `set && cls && …` env-capture flow unless there is strong evidence it must change. Windows-specific logic is hard to unit-test on Linux CI; rely on integration jobs.
-
-## Environment
-
-Re-exports only changed env vars. PATH-like values (`PATH`, `INCLUDE`, `LIB`, `LIBPATH`) are deduped so repeated invocations do not grow without bound. `shell: bash` on GitHub-hosted Windows can put GNU tools ahead of MSVC on `PATH` (classic `link.exe` “extra operand” failures). Prefer `cmd` / `pwsh` for compile steps after this action.
-
-VS 2026+ drops ARM32 targets (`amd64_arm` / `x86_arm`); use `amd64_arm64` / `x86_arm64` or pin an older image + `vsversion: 2022`. Year map includes `2026` → `18.0`.
+Forgejo warns on a `permissions` block in `.forgejo/workflows`. `permissions` belong on the GitHub release workflow.
